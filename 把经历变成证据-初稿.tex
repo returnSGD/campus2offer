@@ -53,7 +53,7 @@
 \definecolor{sand}{HTML}{FFF6E5}
 \definecolor{rose}{HTML}{FFF0F0}
 \definecolor{gray}{HTML}{F4F6F8}
-% 反讽只在 ironybox 内生效：紫色、浅底、左侧色线、显式标签；中文使用局部伪斜体。
+% 反讽只在 ironybox 内生效：紫色、浅底、左侧色线；中文使用局部伪斜体。
 \definecolor{irony}{HTML}{783C70}
 \IfFontExistsTF{SimSun}{\newCJKfontfamily\ironycjk{SimSun}[AutoFakeSlant=0.15]}{%
   \IfFontExistsTF{Noto Serif CJK SC}{\newCJKfontfamily\ironycjk{Noto Serif CJK SC}[Language=Chinese Simplified,AutoFakeSlant=0.15]}{%
@@ -92,7 +92,7 @@
 \newtcolorbox{warningbox}{colback=sand,colframe=orange!70!black,boxrule=0.7pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm}
 \newtcolorbox{casebox}{colback=gray,colframe=ink!45,boxrule=0.5pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm}
 \newtcolorbox{toolbox}{colback=white,colframe=teal!70!black,boxrule=0.8pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm}
-\newtcolorbox{ironybox}{enhanced,colback=irony!4!white,colframe=irony,boxrule=0pt,borderline west={1.2pt}{0pt}{irony},arc=0pt,left=3mm,right=2mm,top=2mm,bottom=2mm,fontupper=\ironycjk\slshape\color{irony},before upper={\textnormal{\bfseries【反讽】}\par\smallskip}}
+\newtcolorbox{ironybox}{enhanced,colback=irony!4!white,colframe=irony,boxrule=0pt,borderline west={1.2pt}{0pt}{irony},arc=0pt,left=3mm,right=2mm,top=2mm,bottom=2mm,fontupper=\ironycjk\slshape\color{irony}}
 \setcounter{tocdepth}{1}
 \setcounter{secnumdepth}{3}
 % 留言板条目：\boardentry[color=…, size=12pt, font=\bfseries, indent=2cm, rotate=-2]{署名}{时间}{内容}
@@ -287,8 +287,6 @@ X：\url{https://x.com/sundayai_}　邮箱：\url{sunday.xu@ttcadvisory.com}。�
 \end{itemize}
 
 没有标来源的行业数字，请当作待验证的假设。这本书的原则是：观点可以带立场，事实必须能追溯。
-
-\textbf{关于反讽的读法：}标有“【反讽】”的紫色斜体段落，会故意顺着被批判的观念说反话，用来暴露其中的荒唐。标签内是讽刺性表达，不是事实引文或行动指令；课程安排、合作约定和风险判断请结合相应章节的具体方法阅读。
 
 也要说清样本的边界：书里的案例来自少量个人经历，仍偏向互联网与 AI 方向。四份访谈增加了路径差异，却不足以代表不同学校、地区、家庭资源、身体状况和职业路线。凡涉及“大多数人如何”的判断，请把它当成待验证的假设，而不是统计结论。
 
