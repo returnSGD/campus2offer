@@ -287,9 +287,6 @@ def publish(github):
 
     notes = [f'自动编译于 {meta["built_at"]}', '', f'- [成书 PDF：{current["name"]}]({current["browser_download_url"]})',
              f'- 页数：{pages}', f'- 书稿提交：`{source}`', f'- [本版源码]({base}campus2offer-src.zip)', '',
-             f'历史发布版本（成书文件）下载计数：{stats["total_downloads"]}次',
-             f'计数更新时间：{stats["updated_at"]}；以 README 上次累计值加各 PDF 新增下载更新。',
-             f'[本版下载统计快照]({base}campus2offer-downloads.json)', '',
              f'[查看全部历史版本](https://github.com/{github.repo}/releases)', '', marker]
     latest = github.source_is_current(source, github.main_head())
     result = github.api(f'releases/{release["id"]}', 'PATCH', {'draft': False, 'name': title,
