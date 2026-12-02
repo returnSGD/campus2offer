@@ -1,4 +1,4 @@
-﻿# 只跟踪编译书稿所需的源文件、实际引用的插图和自动构建配置。
+﻿# 只跟踪书稿源文件、实际引用的插图，以及自动编译和发布的运行依赖。
 # 仓库说明、维护规范及 Issue／PR 模板为明确保留的例外；新增文件逐项加入白名单。
 *
 
@@ -13,6 +13,7 @@
 
 !/.github/
 /.github/*
+!/.github/release.py
 !/.github/PULL_REQUEST_TEMPLATE.md
 !/.github/ISSUE_TEMPLATE/
 /.github/ISSUE_TEMPLATE/*

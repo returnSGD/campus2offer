@@ -10,13 +10,17 @@
 
 ## 下载
 
-- **最新编译版（PDF）**：[Releases · latest](https://github.com/returnSGD/campus2offer/releases/latest)
-- PDF 按北京时间的发布日期命名，例如 `campus2offer-20261202.pdf`；同日后续版本追加时间与短提交号。固定入口仍是上面的 `latest` 页面，页面正文明确链接最新版 PDF。
-- **历史版本与下载统计**：历史 PDF 均保留在该发布页的附件中；[分版本下载统计 JSON](https://github.com/returnSGD/campus2offer/releases/download/latest/campus2offer-downloads.json)在每次发布或手动运行工作流时刷新。
+- **成书文件与历史版本**：[进入 Releases 选择下载](https://github.com/returnSGD/campus2offer/releases)。每次主分支编译都会发布一个独立版本，可按日期、页数和提交号选择。
 
-**仓库不跟踪整本书的 PDF，编译所需的插图 PDF 保留。** 书稿或构建相关文件合并到 `main` 后，CI 会重新编译、追加日期命名的 PDF，再更新 `latest` 页面；历史 PDF 不删除、不覆盖，同一提交重跑复用已经发布的附件。现存旧命名附件只改名，保留原计数。
+**历史发布版本（成书文件）下载计数：1344次**
 
-累计下载次数只汇总仍保留的书稿 PDF，不包含源码 ZIP 和统计文件，是带更新时间的快照，不代表独立读者人数。早期被覆盖删除的 PDF 缺少完整计数，不包含在此累计值中。源码包仍提供当前版本；未发布的构建预览可在 Actions artifact 中查找。
+<!-- campus2offer-downloads
+{"assets": {"822334146": 3, "822432529": 1}, "baseline": 1344, "schema_version": 1, "updated_at": "2026-12-02T22:12:58+08:00"}
+-->
+
+计数在每次更新推送前刷新，只累计成书 PDF 的新增下载。
+
+**仓库不跟踪整本书的 PDF，编译所需的插图 PDF 保留。** 每个 Release 保留自己的 PDF、源码包和统计快照，历史版本不删除、不覆盖。成书文件按北京时间命名，例如 `campus2offer-20261202.pdf`；同日多次编译分别发布到不同版本中。
 
 这本书写给计算机大类的高中生、本科生和应届生：从选专业、看培养方案、做第一个真实项目，到写简历、面试、选 offer、入职前九十天。它不承诺 offer，只提供一套更可靠的工作方式——**先把问题说清楚，做一个成本可承受的实验，进入真实环境，记录结果，再根据证据调整方向**。
 
@@ -32,7 +36,7 @@
 
 | 目的一 | 看这里 |
 |---|---|
-| 直接读书 | [Releases · latest](https://github.com/returnSGD/campus2offer/releases/latest)（PDF 由 CI 自动发布） |
+| 直接读书 | [Releases](https://github.com/returnSGD/campus2offer/releases)（选择最新版或历史版本） |
 | 改书稿 | [把经历变成证据-初稿.tex](./把经历变成证据-初稿.tex)（XeLaTeX + ctexbook） |
 | 参与贡献 | [CONTRIBUTING.md](./CONTRIBUTING.md) |
 | 看改动记录 | [编辑说明.md](./编辑说明.md) |
