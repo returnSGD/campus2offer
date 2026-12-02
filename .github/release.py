@@ -218,7 +218,7 @@ def publish(github):
     run_id, attempt = os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT']
     if not run_id.isdigit() or not attempt.isdigit():
         raise ValueError('Invalid workflow run identity')
-    tag = f'book-{run_id}-{attempt}'
+    tag = f'v{run_id}.{attempt}.0'
     base = f'https://github.com/{github.repo}/releases/download/{tag}/'
     pdf = ROOT / os.environ['PDFNAME']
     if not pdf.read_bytes().startswith(b'%PDF-'):
