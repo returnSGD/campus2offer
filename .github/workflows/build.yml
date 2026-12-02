@@ -57,7 +57,10 @@ jobs:
 
       - name: Install TeX Live, poppler, ImageMagick
         if: steps.guard.outputs.skip != 'true'
+        timeout-minutes: 10
         run: |
+          # 固定官方 HTTPS 入口，避免 runner 自动选择到下载过慢的 HTTP 区域镜像。
+          printf '%s\n' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             texlive-xetex texlive-lang-chinese texlive-latex-extra \

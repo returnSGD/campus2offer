@@ -58,7 +58,7 @@
 
 1. Fork 本仓库，新建分支：`git checkout -b case/your-topic`
 2. 按上表修改主稿、留言稿、引用插图或已保留的维护文件；新增依赖先同步 `.gitignore` 白名单。
-3. 提交前运行 `python .github/release.py prepare`，刷新 README 的成书文件下载计数，再把 README 和本次修改一并提交。需要已登录 GitHub CLI；接口失败时先处理错误，不手填增量或重复累加各版本的总下载数。
+3. 维护者在原仓库合并、推送 `main` 前运行 `python .github/release.py prepare`，刷新 README 的成书文件下载计数，再把 README 和本次修改一并提交。该步骤需要已登录 GitHub CLI，由维护者在原仓库检出目录执行；Fork 贡献者提交书稿或留言即可。接口失败时先处理错误，不手填增量或重复累加各版本的总下载数。
 4. 提交信息写清楚：`case: 双非本科生如何用本地企业项目过简历关`
 5. 发起 PR，按模板填写：来源、脱敏方式、可验证的部分
 
