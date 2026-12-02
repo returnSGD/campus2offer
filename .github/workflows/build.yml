@@ -18,6 +18,12 @@ permissions:
   contents: write
   pull-requests: write
 
+# 发布共享 latest 的附件与统计；串行执行，避免两个构建相互覆盖发布状态。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
 env:
   TEXFILE: 把经历变成证据-初稿.tex
   PDFNAME: 把经历变成证据-初稿.pdf
@@ -32,7 +38,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           repository: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name || github.repository }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -177,33 +183,168 @@ jobs:
         run: |
           echo "::notice::来自 fork 的 PR：只做编译检查与 artifact，预览与自动回写需要维护者合并后在 master 上生成。"
 
-      # ---------- main：把 PDF 发到 Releases（滚动 latest） ----------
+      # ---------- main：历史 PDF 只追加，latest 页面指向最新版 ----------
       - name: Publish rolling release
-        if: steps.guard.outputs.skip != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: steps.guard.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          PAGES=$(ls out/png | wc -l)
-          SIZE=$(du -h "$PDFNAME" | cut -f1)
-          SHA=${GITHUB_SHA:0:7}
-          BUILD_TS=$(TZ=Asia/Shanghai date '+%Y-%m-%dT%H:%M:%S+08:00')
-          NOTES="自动编译于 $BUILD_TS
+          python3 - <<'PY'
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import subprocess
 
-          - 提交：\`$SHA\`
-          - 页数：$PAGES
-          - 文件：$SIZE"
-          # 把 latest 标签强制移到本次提交，让 GitHub 自动生成的源码包跟着更新
-          git tag -f latest "$GITHUB_SHA" >/dev/null
-          git push -f origin refs/tags/latest >/dev/null 2>&1 || echo "标签移动失败（权限或分支保护）"
+          REPO = os.environ['GITHUB_REPOSITORY']
+          COMMIT = os.environ['GITHUB_SHA']
+          ZONE = ZoneInfo('Asia/Shanghai')
 
-          # 另外自己打一份源码包，保证资产里的源码永远是这次构建的代码
-          git archive --format=zip -o /tmp/campus2offer-src.zip HEAD
+          def command(*args, data=None):
+              result = subprocess.run(args, input=data, capture_output=True, timeout=90)
+              if result.returncode:
+                  raise RuntimeError(f'{args[0]} failed: ' + result.stderr.decode('utf-8', errors='replace'))
+              return result.stdout
 
-          if gh release view latest >/dev/null 2>&1; then
-            gh release edit latest --title "最新编译版｜$PAGES 页｜$SHA｜$BUILD_TS" --notes "$NOTES" --latest
-          else
-            gh release create latest --title "最新编译版｜$PAGES 页｜$SHA｜$BUILD_TS" --notes "$NOTES" --latest
-          fi
-          cp "$PDFNAME" campus2offer-latest.pdf
-          gh release upload latest campus2offer-latest.pdf --clobber
-          gh release upload latest /tmp/campus2offer-src.zip --clobber
+          def api(path, method='GET', payload=None):
+              args = ['gh', 'api', '--method', method, f'repos/{REPO}/{path}']
+              data = None
+              if payload is not None:
+                  args += ['--input', '-']
+                  data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+              return json.loads(command(*args, data=data))
+
+          def listing(path):
+              pages = json.loads(command('gh', 'api', '--paginate', '--slurp',
+                                         f'repos/{REPO}/{path}?per_page=100'))
+              if not isinstance(pages, list) or any(not isinstance(page, list) for page in pages):
+                  raise ValueError(f'Unexpected paginated response: {path}')
+              return [item for page in pages for item in page]
+
+          def version(asset):
+              return re.search(r' \| pages:(\d+) \| commit:([0-9a-f]{40})$', asset['label'] or '')
+
+          def publish():
+              if command('git', 'rev-parse', 'HEAD').decode().strip() != COMMIT:
+                  raise ValueError('Checkout does not match the triggering commit')
+              if api('git/ref/heads/main')['object']['sha'] != COMMIT:
+                  print('::notice::main 已有新提交，本次构建不更新滚动发布；编译产物保留在 Actions artifact。')
+                  return
+
+              now = datetime.now(ZONE)
+              stamp = now.isoformat(timespec='seconds')
+              pdf = Path(os.environ['PDFNAME'])
+              if not pdf.read_bytes().startswith(b'%PDF-'):
+                  raise ValueError('Expected a compiled PDF')
+              pages = len(list(Path('out/png').glob('page-*.png')))
+              if pages < 1:
+                  raise ValueError('Rendered PDF pages are missing')
+              directory = Path(os.environ['RUNNER_TEMP']) / 'campus2offer-release'
+              directory.mkdir(exist_ok=True)
+
+              releases = listing('releases')
+              release = next((item for item in releases if item['tag_name'] == 'latest'), None)
+              if release is None:
+                  release = api('releases', 'POST', {'tag_name': 'latest', 'target_commitish': COMMIT,
+                                'name': '最新编译版', 'draft': False, 'prerelease': False, 'make_latest': 'true'})
+              asset_path = f'releases/{release["id"]}/assets'
+              assets = listing(asset_path)
+
+              # 迁移旧命名时只 PATCH 名称，不删除、不重传，保留原附件 ID 和下载次数。
+              for asset in assets:
+                  if asset['name'] == 'campus2offer-latest.pdf':
+                      created = datetime.fromisoformat(asset['created_at'].replace('Z', '+00:00')).astimezone(ZONE)
+                      name = f'campus2offer-{created:%Y%m%d-%H%M%S}-{asset["id"]}.pdf'
+                      renamed = api(f'releases/assets/{asset["id"]}', 'PATCH', {'name': name, 'label': name})
+                      if renamed['id'] != asset['id'] or renamed['download_count'] < asset['download_count']:
+                          raise ValueError('Legacy PDF identity or download count changed during rename')
+                      asset.update(renamed)
+                      print(f'Preserved PDF asset {asset["id"]} as {name}; downloads: {asset["download_count"]}')
+
+              existing = [asset for asset in assets if (match := version(asset)) and match[2] == COMMIT]
+              if len(existing) > 1:
+                  raise ValueError('Multiple published PDFs claim the same commit')
+              if existing:
+                  current = existing[0]
+                  pages = int(version(current)[1])
+                  print(f'Reusing PDF asset {current["id"]}: {current["name"]}')
+              else:
+                  name = f'campus2offer-{now:%Y%m%d}.pdf'
+                  if any(asset['name'] == name for asset in assets):
+                      name = f'campus2offer-{now:%Y%m%d-%H%M%S}-{COMMIT[:12]}.pdf'
+                  if any(asset['name'] == name for asset in assets):
+                      raise ValueError(f'PDF name collision; existing asset was preserved: {name}')
+                  target = directory / name
+                  shutil.copy2(pdf, target)
+                  label = f'{name} | pages:{pages} | commit:{COMMIT}'
+                  command('gh', 'release', 'upload', 'latest', f'{target}#{label}', '--repo', REPO)
+                  current = next(asset for asset in listing(asset_path) if asset['name'] == name)
+                  if current['digest'] != 'sha256:' + hashlib.sha256(target.read_bytes()).hexdigest():
+                      raise ValueError('Uploaded PDF digest does not match the compiled file')
+
+              # 上传完成后再移动 latest；若 main 在构建期间前进，保留 PDF，但不回退入口。
+              if api('git/ref/heads/main')['object']['sha'] != COMMIT:
+                  print('::notice::PDF 已归档；main 已更新，跳过最新版入口更新。')
+                  return
+              source = directory / 'campus2offer-src.zip'
+              command('git', 'archive', '--format=zip', '-o', str(source), 'HEAD')
+              command('gh', 'release', 'upload', 'latest', str(source), '--clobber', '--repo', REPO)
+              api('git/refs/tags/latest', 'PATCH', {'sha': COMMIT, 'force': True})
+
+              # 分页枚举所有 Release 的书稿 PDF；源码包和统计文件不计入下载总量。
+              versions = []
+              seen = set()
+              for item in listing('releases'):
+                  for asset in listing(f'releases/{item["id"]}/assets'):
+                      if not (asset['name'].startswith('campus2offer-') and asset['name'].endswith('.pdf')):
+                          continue
+                      if asset['id'] in seen:
+                          raise ValueError('Duplicate PDF asset ID in release listing')
+                      seen.add(asset['id'])
+                      count = asset['download_count']
+                      if type(count) is not int or count < 0:
+                          raise ValueError(f'Invalid download count for asset {asset["id"]}')
+                      match = version(asset)
+                      versions.append({'asset_id': asset['id'], 'name': asset['name'],
+                                       'url': asset['browser_download_url'], 'created_at': asset['created_at'],
+                                       'commit': match[2] if match else None,
+                                       'download_count': count, 'release_tag': item['tag_name']})
+              versions.sort(key=lambda item: (item['created_at'], item['asset_id']), reverse=True)
+              if current['id'] not in seen:
+                  raise ValueError('Current PDF is absent from download statistics')
+              updated = datetime.now(ZONE).isoformat(timespec='seconds')
+              total = sum(item['download_count'] for item in versions)
+              stats = {'schema_version': 1, 'updated_at': updated,
+                       'coverage': 'retained_pdf_assets_only', 'incomplete_early_history': True,
+                       'total_downloads': total, 'pdf_versions': len(versions),
+                       'current_pdf': {'asset_id': current['id'], 'name': current['name'],
+                                       'url': current['browser_download_url'], 'commit': COMMIT, 'pages': pages},
+                       'versions': versions}
+              stats_file = directory / 'campus2offer-downloads.json'
+              stats_file.write_text(json.dumps(stats, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+              command('gh', 'release', 'upload', 'latest', str(stats_file), '--clobber', '--repo', REPO)
+
+              base = release['html_url'].rsplit('/tag/', 1)[0] + '/download/latest/'
+              notes = [f'自动编译于 {stamp}', '',
+                       f'- **最新版 PDF：[{current["name"]}]({current["browser_download_url"]})**',
+                       f'- 提交：`{COMMIT[:7]}`', f'- 页数：{pages}',
+                       f'- 文件：{current["size"] / 1024 / 1024:.2f} MiB',
+                       f'- [当前源码包]({base}campus2offer-src.zip)', '',
+                       f'**可追踪 PDF 累计下载次数：{total}**（{len(versions)} 个保留版本）',
+                       f'统计时间：{updated}。这是发布/手动重跑时更新的快照，不是实时读者人数。',
+                       '早期已经删除的附件没有完整计数，不包含在此累计值中。',
+                       f'[完整分版本统计 JSON]({base}campus2offer-downloads.json)', '',
+                       '历史 PDF 均保留在本页附件中。下表列出最近 20 个版本；同日多版追加时间与提交号。', '',
+                       '| PDF | 下载次数（快照） |', '|---|---:|']
+              notes += [f'| [{item["name"]}]({item["url"]}) | {item["download_count"]} |' for item in versions[:20]]
+              api(f'releases/{release["id"]}', 'PATCH',
+                  {'name': f'最新编译版｜{pages} 页｜{COMMIT[:7]}｜{stamp}',
+                   'body': '\n'.join(notes), 'make_latest': 'true'})
+              print(f'Published {current["name"]}; retained PDFs: {len(versions)}; tracked downloads: {total}')
+
+          publish()
+          PY

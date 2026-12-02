@@ -11,9 +11,13 @@
 ## 下载
 
 - **最新编译版（PDF）**：[Releases · latest](https://github.com/returnSGD/campus2offer/releases/latest)
-- 直链：`https://github.com/returnSGD/campus2offer/releases/latest/download/campus2offer-latest.pdf`
+- PDF 按北京时间的发布日期命名，例如 `campus2offer-20261202.pdf`；同日后续版本追加时间与短提交号。固定入口仍是上面的 `latest` 页面，页面正文明确链接最新版 PDF。
+- **历史版本与下载统计**：历史 PDF 均保留在该发布页的附件中；[分版本下载统计 JSON](https://github.com/returnSGD/campus2offer/releases/download/latest/campus2offer-downloads.json)在每次发布或手动运行工作流时刷新。
 
-**仓库不跟踪整本书的 PDF，编译所需的插图 PDF 保留。** 书稿或构建相关文件合并到 `main` 后，CI 会重新编译并覆盖这个 release；旧构建可在 Actions artifact 中查找。
+**仓库不跟踪整本书的 PDF，编译所需的插图 PDF 保留。** 书稿或构建相关文件合并到 `main` 后，CI 会重新编译、追加日期命名的 PDF，再更新 `latest` 页面；历史 PDF 不删除、不覆盖，同一提交重跑复用已经发布的附件。现存旧命名附件只改名，保留原计数。
+
+累计下载次数只汇总仍保留的书稿 PDF，不包含源码 ZIP 和统计文件，是带更新时间的快照，不代表独立读者人数。早期被覆盖删除的 PDF 缺少完整计数，不包含在此累计值中。源码包仍提供当前版本；未发布的构建预览可在 Actions artifact 中查找。
+
 这本书写给计算机大类的高中生、本科生和应届生：从选专业、看培养方案、做第一个真实项目，到写简历、面试、选 offer、入职前九十天。它不承诺 offer，只提供一套更可靠的工作方式——**先把问题说清楚，做一个成本可承受的实验，进入真实环境，记录结果，再根据证据调整方向**。
 
 ## 这本书里有什么

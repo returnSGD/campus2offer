@@ -81,7 +81,7 @@ xelatex 把经历变成证据-初稿.tex
 
 1. **先检查能不能编译**——两遍 `xelatex`，任何一处报错都会让检查失败，PR 会显示红叉；
 2. **把每一页渲染成 PNG 并上传预览 artifact**；同仓库 PR 还会发布预览分支和评论，fork PR 仅保留构建与 artifact；
-3. **合并进 main 之后，自动编译并发布到 Releases**：`main` 上每次更新（包括合 PR），CI 都会重新编译、覆盖 Releases 里 `latest` 的 PDF，页数与提交号同步写进发布说明。
+3. **合并进 main 之后，自动编译并发布到 Releases**：`main` 上书稿或构建相关更新（包括合 PR），CI 会重新编译、追加日期命名的 PDF，并更新 `latest` 页面的最新版链接、页数、提交号与下载统计快照。历史 PDF 不删除、不覆盖；同一提交重跑复用已发布附件。
 
 fork PR 合并到 main 后，同样会走第 3 步。仅修改 Markdown 说明的 push 通常不触发编译，具体规则以工作流为准。
 
