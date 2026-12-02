@@ -12,6 +12,13 @@ on:
       - "assets/png/**"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "cases/**"
+      - "jd/**"
+      - "projects/**"
+      - "scripts/**"
+      - "assets/png/**"
   workflow_dispatch:
 
 permissions:

@@ -79,13 +79,13 @@ xelatex 把经历变成证据-初稿.tex
 
 ## CI 会替你做三件事
 
-每次提交 PR，GitHub Actions 会：
+PR 包含书稿、插图或构建相关改动时，GitHub Actions 会：
 
 1. **先检查能不能编译**——两遍 `xelatex`，任何一处报错都会让检查失败，PR 会显示红叉；
 2. **把每一页渲染成 PNG 并上传预览 artifact**；同仓库 PR 还会发布预览分支和评论，fork PR 仅保留构建与 artifact；
 3. **合并进 main 之后，自动编译并发布到 Releases**：`main` 上书稿或构建相关更新（包括合 PR），CI 每次编译创建独立 Release，保留日期命名的 PDF、对应源码和计数快照。手动运行或重新编译也创建新版本；同一次发布请求重试不会覆盖已发布版本。发布前还会按主分支当前 README 的记录补核下载增量，必要时仅回写 README，防止遗漏和重复累计。
 
-fork PR 合并到 main 后，同样会走第 3 步。仅修改 Markdown 说明的 push 通常不触发编译，具体规则以工作流为准。
+fork PR 合并到 main 后，同样会走第 3 步。PR 与推送到 `main` 使用相同排除规则：只修改 Markdown 说明或 `cases/`、`jd/`、`projects/`、`scripts/`、`assets/png/` 时不触发编译；同时修改书稿等未排除文件时仍会编译。手动运行工作流不受文件排除规则限制，具体规则以工作流为准。
 
 仓库里不跟踪 PDF：编译产物只存在于 Releases 和 Actions artifact，这样改 `.tex` 的 PR 不会和二进制产物冲突。
 
